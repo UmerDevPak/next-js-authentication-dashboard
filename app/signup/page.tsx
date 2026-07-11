@@ -39,8 +39,20 @@ const SignUp = () => {
 
       setFormStates({ email: '', password: '' });
       router.push('/login');
-    } catch {
-      setError('Could not create account. The email may already be in use.');
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code ?? '';
+      const messages: Record<string, string> = {
+        'auth/email-already-in-use': 'That email is already registered. Try logging in.',
+        'auth/invalid-email': 'Please enter a valid email address.',
+        'auth/weak-password': 'Password should be at least 6 characters.',
+        'auth/invalid-api-key':
+          'Firebase is not configured. Add your Firebase credentials to .env.local.',
+        'auth/api-key-not-valid.-please-pass-a-valid-api-key.':
+          'Firebase is not configured. Add your Firebase credentials to .env.local.',
+        'auth/configuration-not-found':
+          'Email/Password sign-in is not enabled in your Firebase console.',
+      };
+      setError(messages[code] || `Could not create account (${code || 'unknown error'}).`);
       setLoading(false);
     }
   };
