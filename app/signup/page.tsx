@@ -27,15 +27,19 @@ const SignUp = () => {
         formStates.password,
       );
 
-      const obj = {
-        uid: saveUser?.user?.uid,
+      // Best-effort profile write. If Cloud Firestore isn't enabled the SDK
+      // never rejects (it queues offline), so we race it against a timeout and
+      // never let it block the successful signup redirect. We do NOT store the
+      // password — that is unsafe and unnecessary.
+      const profile = {
+        uid: saveUser.user.uid,
         email: formStates.email,
-        password: btoa(formStates.password),
+        createdAt: Date.now(),
       };
-
-      if (saveUser) {
-        await addDoc(collection(db, 'Users'), obj);
-      }
+      await Promise.race([
+        addDoc(collection(db, 'Users'), profile).catch(() => null),
+        new Promise((resolve) => setTimeout(resolve, 2500)),
+      ]);
 
       setFormStates({ email: '', password: '' });
       router.push('/login');
